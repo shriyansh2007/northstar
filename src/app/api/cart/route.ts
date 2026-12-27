@@ -12,7 +12,8 @@ export async function GET() {
   if (!userId) return NextResponse.json({ error: "Please sign in first" }, { status: 401 });
   try {
     await connectDB();
-    const cart = await Cart.findOne({ user: userId }).lean();
+    // const cart = await Cart.findOne({ user: userId }).lean();
+    const cart = await Cart.findOne({ user: userId });
     const ids = (cart?.items || []).map((i: any) => i.product);
     const products = ids.length ? await Product.find({ _id: { $in: ids } }).select("name slug price image stock").lean() : [];
     const quantities = new Map((cart?.items || []).map((i: any) => [String(i.product), i.quantity]));
