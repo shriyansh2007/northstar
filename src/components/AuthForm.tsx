@@ -1,0 +1,9 @@
+"use client";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+export default function AuthForm() {
+  const [mode, setMode] = useState<"login" | "register">("login"), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const params = useSearchParams();
+  async function submit(e: React.FormEvent<HTMLFormElement>) { e.preventDefault(); setBusy(true); setError(""); const form = new FormData(e.currentTarget); try { const r = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Unable to continue"); const next = params.get("next"); window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/account"; } catch (x) { setError(x instanceof Error ? x.message : "Something went wrong"); } finally { setBusy(false); } }
+  return <form onSubmit={submit} className="auth-form">{mode === "register" && <label>Your name<input className="field" name="name" placeholder="Full name" required minLength={2} maxLength={80}/></label>}<label>Email address<input className="field" name="email" type="email" placeholder="you@example.com" required autoComplete="email"/></label><label>Password<input className="field" name="password" type="password" placeholder="At least 8 characters" minLength={8} required autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>{error && <p className="form-error">{error}</p>}<button className="button button-dark button-full" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button><button type="button" className="text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "New to Northstar? Create an account" : "Already have an account? Sign in"}</button></form>;
+}

@@ -1,0 +1,6 @@
+import { Suspense } from "react";
+import CheckoutForm from "@/components/CheckoutForm";
+import { getSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
+export const dynamic = "force-dynamic";
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ productId?: string; quantity?: string }> }) { const userId = await getSession(); if (!userId) { const params = await searchParams; const next = params.productId ? `/checkout?productId=${params.productId}&quantity=${params.quantity || "1"}` : "/checkout"; redirect(`/login?next=${encodeURIComponent(next)}`); } return <main className="container page-shell"><span className="eyebrow">ALMOST THERE</span><h1 className="page-title">Checkout</h1><p className="page-subtitle">A few details and your order will be on its way.</p><div className="checkout-layout"><Suspense fallback={<div className="loading-panel">Loading checkout…</div>}><CheckoutForm/></Suspense><aside className="summary-card"><h2>Good to know</h2><p style={{fontSize:12,lineHeight:1.8,color:"#777d73"}}>This project currently uses a demo checkout. No payment details are collected and no real payment is processed. Add a payment provider before launching a live store.</p></aside></div></main>; }

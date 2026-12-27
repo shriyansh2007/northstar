@@ -1,0 +1,16 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Minus, Plus, Trash2 } from "lucide-react";
+type Item = { _id: string; name: string; slug: string; price: number; image: string; quantity: number; stock: number };
+export default function CartView() {
+  const [items, setItems] = useState<Item[]>([]), [error, setError] = useState(""), [loading, setLoading] = useState(true), [busyId, setBusyId] = useState("");
+  const load = useCallback(async () => { try { const r = await fetch("/api/cart", { cache: "no-store" }); const d = await r.json(); if (!r.ok) throw new Error(d.error); setItems(d.items || []); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "Could not load cart"); } finally { setLoading(false); } }, []);
+  useEffect(() => { load(); }, [load]);
+  async function update(id: string, quantity: number) { setBusyId(id); try { const r = await fetch("/api/cart", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: id, quantity }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); await load(); } catch (e) { setError(e instanceof Error ? e.message : "Could not update cart"); } finally { setBusyId(""); } }
+  if (loading) return <div className="loading-panel">Loading your bag…</div>;
+  if (error) return <div className="empty-state"><h2>Your bag needs a sign in</h2><p>{error}</p><Link className="button button-dark" href="/login?next=/cart">Sign in</Link></div>;
+  if (!items.length) return <div className="empty-state"><div className="empty-icon">✳</div><h2>Your bag is waiting</h2><p>Looks like you haven’t added anything yet.</p><Link className="button button-dark" href="/">Explore the collection</Link></div>;
+  const subtotal = items.reduce((s, p) => s + p.price * p.quantity, 0);
+  return <div className="cart-layout"><div className="cart-items">{items.map(p => <article className="cart-item" key={p._id}><Link href={`/products/${p.slug}`} className="cart-thumb"><img src={p.image} alt={p.name}/></Link><div className="cart-item-info"><span className="eyebrow">{p.stock} available</span><Link className="cart-item-name" href={`/products/${p.slug}`}>{p.name}</Link><strong>₹{p.price.toLocaleString("en-IN")}</strong><div className="quantity-control"><button disabled={busyId === p._id} onClick={() => update(p._id, Math.max(0, p.quantity - 1))} aria-label="Decrease quantity"><Minus size={14}/></button><span>{p.quantity}</span><button disabled={busyId === p._id || p.quantity >= Math.min(10, p.stock)} onClick={() => update(p._id, p.quantity + 1)} aria-label="Increase quantity"><Plus size={14}/></button></div></div><button className="remove-button" onClick={() => update(p._id, 0)} aria-label={`Remove ${p.name}`}><Trash2 size={17}/></button></article>)}</div><aside className="summary-card"><h2>Order summary</h2><div className="summary-line"><span>Subtotal</span><strong>₹{subtotal.toLocaleString("en-IN")}</strong></div><div className="summary-line"><span>Shipping</span><span>Calculated at checkout</span></div><div className="summary-total"><span>Total</span><strong>₹{subtotal.toLocaleString("en-IN")}</strong></div><Link href="/checkout" className="button button-dark button-full">Continue to checkout</Link><p className="secure-note">Secure checkout · Demo payment flow</p></aside></div>;
+}
